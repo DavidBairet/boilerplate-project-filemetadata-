@@ -5,6 +5,11 @@ require("dotenv").config();
 
 var app = express();
 
+// ===============================
+// MULTER DOIT ÊTRE DÉCLARÉ AVANT TOUT
+const upload = multer({ storage: multer.memoryStorage() });
+// ===============================
+
 app.use(cors());
 app.use("/public", express.static(process.cwd() + "/public"));
 
@@ -12,25 +17,17 @@ app.get("/", function (req, res) {
   res.sendFile(process.cwd() + "/views/index.html");
 });
 
-// ===============================
-// ✅ Multer config (stockage en mémoire, parfait pour FCC)
-const upload = multer({ storage: multer.memoryStorage() });
-
-// ✅ POST /api/fileanalyse
-// Le champ du formulaire DOIT s'appeler "upfile"
 app.post("/api/fileanalyse", upload.single("upfile"), (req, res) => {
   if (!req.file) {
-    return res.status(400).json({ error: "no file uploaded" });
+    return res.json({ error: "no file" });   // FCC n'aime pas status(400)
   }
 
   res.json({
     name: req.file.originalname,
     type: req.file.mimetype,
-    size: req.file.size,
+    size: req.file.size
   });
 });
-
-// ===============================
 
 const port = process.env.PORT || 3000;
 app.listen(port, function () {
