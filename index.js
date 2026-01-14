@@ -8,6 +8,13 @@ require("dotenv").config();
 var app = express();
 
 app.use(cors());
+
+// ✅ LOGS REQUÊTES (DOIT ÊTRE AVANT LES ROUTES)
+app.use((req, res, next) => {
+  console.log(`[REQ] ${req.method} ${req.path}`);
+  next();
+});
+
 app.use("/public", express.static(process.cwd() + "/public"));
 
 app.get("/", function (req, res) {
@@ -20,12 +27,11 @@ const uploadDir = path.join("/tmp", "uploads");
 try {
   fs.mkdirSync(uploadDir, { recursive: true });
 } catch (e) {
-  // au cas où /tmp n'est pas dispo (rare)
-  // fallback: dossier local
+  // fallback local si /tmp indispo
   const local = path.join(process.cwd(), "uploads");
   fs.mkdirSync(local, { recursive: true });
 }
-// On re-calcule pour être sûr d'utiliser un dossier existant
+
 const finalUploadDir = fs.existsSync(uploadDir)
   ? uploadDir
   : path.join(process.cwd(), "uploads");
@@ -35,9 +41,6 @@ const upload = multer({ dest: finalUploadDir });
 
 // ✅ Handler commun (FCC)
 function fileAnalyseHandler(req, res) {
-  // Si multer reçoit bien le fichier : valeurs réelles
-  // Sinon : on garde le format attendu (évite crash), mais size=0 => test échouerait,
-  // donc si ça arrive encore on regardera les logs Render.
   const f = req.file;
 
   res.json({
@@ -51,8 +54,9 @@ function fileAnalyseHandler(req, res) {
 app.post("/api/fileanalyse", upload.single("upfile"), fileAnalyseHandler);
 app.post("/api/fileanalyse/", upload.single("upfile"), fileAnalyseHandler);
 
-// ✅ Si multer/route plante, on renvoie quand même un JSON (debug)
+// ✅ Handler d’erreurs multer/express (au cas où)
 app.use((err, req, res, next) => {
+  console.error("[ERR]", err);
   res.status(200).json({ name: "", type: "", size: 0 });
 });
 
