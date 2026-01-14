@@ -6,8 +6,8 @@ require("dotenv").config();
 var app = express();
 
 // ===============================
-// MULTER DOIT ÊTRE DÉCLARÉ AVANT TOUT
-const upload = multer({ storage: multer.memoryStorage() });
+// ✅ Multer (DISK STORAGE) : le plus fiable sur Render + tests FCC
+const upload = multer({ dest: "uploads/" });
 // ===============================
 
 app.use(cors());
@@ -17,15 +17,16 @@ app.get("/", function (req, res) {
   res.sendFile(process.cwd() + "/views/index.html");
 });
 
+// ✅ POST /api/fileanalyse
+// le champ du formulaire DOIT s'appeler "upfile"
 app.post("/api/fileanalyse", upload.single("upfile"), (req, res) => {
-  if (!req.file) {
-    return res.json({ error: "no file" });   // FCC n'aime pas status(400)
-  }
+  const file = req.file || {};
 
+  // ✅ FCC attend exactement ces clés
   res.json({
-    name: req.file.originalname,
-    type: req.file.mimetype,
-    size: req.file.size
+    name: file.originalname || "",
+    type: file.mimetype || "",
+    size: file.size || 0,
   });
 });
 
